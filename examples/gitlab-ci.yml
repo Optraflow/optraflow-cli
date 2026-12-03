@@ -1,0 +1,10 @@
+# .gitlab-ci.yml
+# Add OPTRAFLOW_API_KEY (masked + protected) and OPTRAFLOW_WORKSPACE_ID
+# under Settings → CI/CD → Variables.
+api-tests:
+  image: node:22-alpine
+  stage: test
+  script:
+    - npx --yes @optraflow/cli@0 run suite "$TEST_SUITE_ID" --timeout 20m
+  variables:
+    TEST_SUITE_ID: YOUR_TEST_SUITE_ID

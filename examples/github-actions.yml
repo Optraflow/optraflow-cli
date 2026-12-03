@@ -1,0 +1,20 @@
+# .github/workflows/api-tests.yml
+name: API tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  optraflow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Run OptraFlow test suite
+        env:
+          OPTRAFLOW_API_KEY: ${{ secrets.OPTRAFLOW_API_KEY }}
+          OPTRAFLOW_WORKSPACE_ID: ${{ secrets.OPTRAFLOW_WORKSPACE_ID }}
+        run: npx --yes @optraflow/cli@0 run suite YOUR_TEST_SUITE_ID --timeout 20m

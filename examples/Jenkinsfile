@@ -1,0 +1,15 @@
+// Store the key as a "Secret text" credential with ID optraflow-api-key.
+pipeline {
+  agent { docker { image 'node:22' } }
+  environment {
+    OPTRAFLOW_API_KEY      = credentials('optraflow-api-key')
+    OPTRAFLOW_WORKSPACE_ID = 'YOUR_WORKSPACE_ID'
+  }
+  stages {
+    stage('API tests') {
+      steps {
+        sh 'npx --yes @optraflow/cli@0 run suite YOUR_TEST_SUITE_ID --timeout 20m'
+      }
+    }
+  }
+}

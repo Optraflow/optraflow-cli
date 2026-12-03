@@ -1,0 +1,9 @@
+# Add OPTRAFLOW_API_KEY as a secret pipeline variable.
+steps:
+  - task: NodeTool@0
+    inputs:
+      versionSpec: '22.x'
+  - script: npx --yes @optraflow/cli@0 run suite YOUR_TEST_SUITE_ID --timeout 20m
+    env:
+      OPTRAFLOW_API_KEY: $(OPTRAFLOW_API_KEY)
+      OPTRAFLOW_WORKSPACE_ID: $(OPTRAFLOW_WORKSPACE_ID)
