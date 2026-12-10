@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `login` now explains what went wrong (invalid or expired key, wrong Workspace ID, server or network problem) and how to fix it
+- Workspace IDs are checked before contacting the server
+- All help links point to https://optraflow.com/cicd-configuration
+
 ## 0.1.0
 
 First release.

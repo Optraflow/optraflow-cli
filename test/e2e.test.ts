@@ -12,7 +12,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 const CLI = path.resolve('dist/index.js');
 const KEY = 'e2e-test-key-0123456789abcdef';
-const WS = 'ws-e2e';
+const WS = '01415fe5-b282-4295-a386-267ece622c7b';
 
 type Handler = (req: IncomingMessage, res: ServerResponse) => void;
 let handler: Handler;
@@ -141,7 +141,7 @@ describe('optraflow CLI (e2e)', () => {
     };
     const login = await cli(['login', '--with-key', '--workspace', WS], {}, `${KEY}\n`);
     expect(login.code).toBe(0);
-    expect(login.stderr).toContain('Verified: workspace "default workspace"');
+    expect(login.stderr).toContain('Logged in to workspace "default workspace"');
 
     const who = await cli(['whoami']);
     expect(who.code).toBe(0);
@@ -157,8 +157,25 @@ describe('optraflow CLI (e2e)', () => {
   it('does not save anything when login fails', async () => {
     const r = await cli(['login', '--with-key', '--workspace', WS, '--profile', 'other', '--base-url', baseUrl], {}, 'bad-key-0123456789abc');
     expect(r.code).toBe(3);
+    expect(r.stderr).toContain('Login failed: the API key is not valid');
+    expect(r.stderr).toContain('https://optraflow.com/cicd-configuration');
     expect((await cli(['whoami', '--profile', 'other'])).code).toBe(3);
   });
+
+  it('explains a wrong Workspace ID and an unreachable server', async () => {
+    handler = (_req, res) => send(res, 403, { error: { code: 'workspace_mismatch', message: 'workspace mismatch' } });
+    const wrongWs = await cli(['login', '--with-key', '--workspace', WS], {}, KEY);
+    expect(wrongWs.code).toBe(3);
+    expect(wrongWs.stderr).toContain(`this API key does not belong to workspace ${WS}`);
+
+    const badFormat = await cli(['login', '--with-key', '--workspace', 'not-a-workspace'], {}, KEY);
+    expect(badFormat.code).toBe(2);
+    expect(badFormat.stderr).toContain('is not a valid Workspace ID');
+
+    const offline = await cli(['login', '--with-key', '--workspace', WS], { OPTRAFLOW_BASE_URL: 'http://127.0.0.1:1' }, KEY);
+    expect(offline.code).toBe(5);
+    expect(offline.stderr).toContain('Login failed: could not connect to');
+  }, 20_000);
 
   it('exits 2 on a malicious ID without calling the API', async () => {
     const r = await cli(['status', 'suite', '../../admin'], ciEnv);

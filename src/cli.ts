@@ -5,6 +5,7 @@ import { registerLogout } from './commands/logout.js';
 import { registerRun } from './commands/run.js';
 import { registerStatus } from './commands/status.js';
 import { registerWhoami } from './commands/whoami.js';
+import { CICD_CONFIG_URL } from './core/links.js';
 import { VERSION } from './version.js';
 
 export function buildProgram(): Command {
@@ -42,7 +43,7 @@ CI/CD: set OPTRAFLOW_API_KEY and OPTRAFLOW_WORKSPACE_ID, then run
 
 Exit codes: 0 passed · 1 tests failed · 2 usage error · 3 auth error
             4 timed out · 5 network/server error · 130 interrupted
-Docs: https://optraflow.com`,
+Get your API key and Workspace ID: ${CICD_CONFIG_URL}`,
   );
   return program;
 }

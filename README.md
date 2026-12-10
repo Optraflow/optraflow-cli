@@ -12,7 +12,7 @@ Requires Node.js 22 or newer.
 
 ## Getting an API key
 
-1. Sign in at [optraflow.com](https://optraflow.com) and open your workspace's **CI/CD** settings.
+1. Sign in and open [optraflow.com/cicd-configuration](https://optraflow.com/cicd-configuration).
 2. Create an API key and copy it (it is shown only once).
 3. Copy your **Workspace ID**.
 

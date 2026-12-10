@@ -12,6 +12,7 @@ import {
 import { readConfig } from '../config/store.js';
 import { CliError } from '../core/errors.js';
 import { ExitCode } from '../core/exit-codes.js';
+import { CICD_CONFIG_URL } from '../core/links.js';
 import { type Logger, createLogger } from '../output/logger.js';
 
 export interface GlobalOptions {
@@ -69,6 +70,13 @@ export async function createClient(
   return { client, credentials };
 }
 
+/** Human-friendly name for where the CLI is connecting. */
+export function environmentLabel(profile: string, baseUrl: string): string {
+  if (profile === 'prod' && baseUrl === BUILTIN_PROFILES.prod) return 'OptraFlow';
+  if (profile === 'dev' && baseUrl === BUILTIN_PROFILES.dev) return 'OptraFlow (dev environment)';
+  return `OptraFlow (profile "${profile}", ${new URL(baseUrl).host})`;
+}
+
 export function kindLabel(kind: ExecutionKind): string {
   return kind === 'suite' ? 'test suite' : 'request chain';
 }
@@ -78,9 +86,9 @@ export function warnAboutKey(me: WhoAmI, logger: Logger, warnDays = 14): void {
   const expires = me.apiKey.expiresAt ? Date.parse(me.apiKey.expiresAt) : NaN;
   if (!Number.isNaN(expires)) {
     const days = Math.ceil((expires - Date.now()) / 86_400_000);
-    if (days <= 0) logger.warn('This API key has expired. Create a new one on optraflow.com.');
+    if (days <= 0) logger.warn(`This API key has expired. Create a new one at ${CICD_CONFIG_URL}`);
     else if (days <= warnDays)
-      logger.warn(`This API key expires in ${days} day${days === 1 ? '' : 's'}. Create a new one soon.`);
+      logger.warn(`This API key expires in ${days} day${days === 1 ? '' : 's'}. Create a new one soon at ${CICD_CONFIG_URL}`);
   }
   if (me.apiKey.scopes) {
     const missing = REQUIRED_SCOPES.filter((s) => !me.apiKey.scopes?.includes(s));

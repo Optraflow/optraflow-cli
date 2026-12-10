@@ -1,4 +1,5 @@
 import { ExitCode } from './exit-codes.js';
+import { CICD_CONFIG_URL } from './links.js';
 
 /** An expected, user-facing error with a stable exit code. */
 export class CliError extends Error {
@@ -34,9 +35,9 @@ function exitCodeForStatus(status: number): ExitCode {
 function hintForStatus(status: number): string | undefined {
   switch (status) {
     case 401:
-      return 'Check your API key, or run `optraflow login` again. Create keys at https://optraflow.com.';
+      return `Check your API key and Workspace ID, or run \`optraflow login\` again. Get them at ${CICD_CONFIG_URL}`;
     case 403:
-      return 'Check that the workspace ID matches the API key and that the key has the required scopes.';
+      return `Check that the Workspace ID is the one the API key was created in. See ${CICD_CONFIG_URL}`;
     case 404:
       return 'Check the ID. For status checks, use the executionId returned when the run was started.';
     case 429:

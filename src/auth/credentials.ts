@@ -1,5 +1,6 @@
 import { CliError } from '../core/errors.js';
 import { ExitCode } from '../core/exit-codes.js';
+import { CICD_CONFIG_URL } from '../core/links.js';
 import { registerSecret } from '../core/redact.js';
 import {
   type ProfileConfig,
@@ -46,7 +47,7 @@ export async function resolveCredentials(profile: string): Promise<ResolvedCrede
     throw new CliError(
       `Not logged in${profile === 'prod' ? '' : ` for profile "${profile}"`}.`,
       ExitCode.Auth,
-      'Run `optraflow login`, or set OPTRAFLOW_API_KEY and OPTRAFLOW_WORKSPACE_ID.',
+      `Run \`optraflow login\`, or set OPTRAFLOW_API_KEY and OPTRAFLOW_WORKSPACE_ID. Get both at ${CICD_CONFIG_URL}`,
     );
   }
 
