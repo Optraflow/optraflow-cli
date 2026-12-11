@@ -74,10 +74,20 @@ export class OptraflowClient {
   ): Promise<ExecutionStatus> {
     const safeId = encodeURIComponent(assertId(executionId, 'execution ID'));
     const segment = kind === 'suite' ? 'test-suites' : 'request-chains';
-    return this.request('GET', `/cicd/${segment}/${safeId}/executionstatus`, ExecutionStatusSchema, {
+    const status = await this.request('GET', `/cicd/${segment}/${safeId}/executionstatus`, ExecutionStatusSchema, {
       idempotent: true,
       signal,
     });
+    // Guard against the server answering for a different run (e.g. the
+    // latest run of the suite instead of the execution we asked about).
+    if (status.executionId.toLowerCase() !== executionId.trim().toLowerCase()) {
+      throw new CliError(
+        `The status API returned execution ${status.executionId}, but ${executionId} was requested.`,
+        ExitCode.Network,
+        'This is a server-side issue with the execution status endpoint. Report it with this message.',
+      );
+    }
+    return status;
   }
 
   private async request<S extends z.ZodType>(
