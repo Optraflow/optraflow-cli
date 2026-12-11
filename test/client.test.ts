@@ -98,6 +98,13 @@ describe('OptraflowClient', () => {
     expect(err.requestId).toBe('req_1');
   });
 
+  it('rejects a status for a different execution than the one requested', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ ...statusBody, executionId: 'exec-OTHER' }));
+    await expect(client(fetchImpl).getExecutionStatus('suite', 'exec-1')).rejects.toThrow(
+      /returned execution exec-OTHER, but exec-1 was requested/,
+    );
+  });
+
   it('rejects responses that do not match the schema', async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(json({ unexpected: true }));
     await expect(client(fetchImpl).getExecutionStatus('suite', 'exec-1')).rejects.toMatchObject({

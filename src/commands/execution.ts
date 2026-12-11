@@ -73,6 +73,6 @@ export async function watchExecution(
 /** Print the result and return the exit code. */
 export function report(status: ExecutionStatus, flags: Pick<WaitFlags, 'allowEmpty' | 'output'>): number {
   const ev = evaluate(status, { allowEmpty: flags.allowEmpty ?? false });
-  printResult(flags.output === 'json' ? JSON.stringify(toResultJson(status, ev), null, 2) : formatExecution(status, ev));
+  printResult(flags.output === 'json' ? JSON.stringify(toResultJson(status), null, 2) : formatExecution(status, ev));
   return ev.exitCode;
 }

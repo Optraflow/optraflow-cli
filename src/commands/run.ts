@@ -26,16 +26,12 @@ async function runAction(kind: ExecutionKind, id: string, flags: RunFlags, cmd: 
   ctx.logger.info(`Starting ${kindLabel(kind)} ${targetId} on ${ctx.baseUrl}`);
   const queued = await client.execute(kind, targetId);
   ctx.logger.success(`Queued · execution ${sanitize(queued.executionId)}`);
+  if (queued.message) ctx.logger.info(`  ${sanitize(queued.message)}`);
 
   if (!flags.wait) {
     if (flags.output === 'json') {
-      printResult(
-        JSON.stringify(
-          { executionId: queued.executionId, status: queued.status ?? 'queued', message: queued.message ?? null },
-          null,
-          2,
-        ),
-      );
+      // The execute API response, unchanged.
+      printResult(JSON.stringify(queued, null, 2));
     } else {
       // Bare ID on stdout so scripts can capture it: ID=$(optraflow run suite X --no-wait)
       printResult(queued.executionId);

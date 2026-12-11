@@ -5,72 +5,42 @@ import type { Evaluation } from '../core/result.js';
 
 export type OutputFormat = 'text' | 'json';
 
-/** Stable JSON shape owned by the CLI (independent of raw API field names). */
-export interface ExecutionResultJson {
-  executionId: string;
-  name: string | null;
-  status: string;
-  outcome: Evaluation['outcome'];
-  reason: string;
-  exitCode: number;
-  environmentName: string | null;
-  dateTime: string | null;
-  totals: {
-    executed: number | null;
-    passed: number | null;
-    failed: number | null;
-    passedPercentage: number | null;
-    failedPercentage: number | null;
-  };
+/**
+ * JSON output is the API response exactly as OptraFlow returned it, so the
+ * CLI, curl and the CI/CD API docs all show the same fields. Pass/fail is
+ * reported through the exit code.
+ */
+export function toResultJson(s: ExecutionStatus): ExecutionStatus {
+  return s;
 }
 
-const round = (n: number | null | undefined): number | null =>
-  typeof n === 'number' ? Math.round(n * 100) / 100 : null;
-
-export function toResultJson(s: ExecutionStatus, ev: Evaluation): ExecutionResultJson {
-  return {
-    executionId: s.executionId,
-    name: s.name ?? null,
-    status: s.status,
-    outcome: ev.outcome,
-    reason: ev.reason,
-    exitCode: ev.exitCode,
-    environmentName: s.environmentName || null,
-    dateTime: s.dateTime ?? null,
-    totals: {
-      executed: s.totalExecuted ?? null,
-      passed: s.passedCount ?? null,
-      failed: s.failedCount ?? null,
-      passedPercentage: round(s.passedPercentage),
-      failedPercentage: round(s.failedPercentage),
-    },
-  };
-}
+const pct = (n: number | null | undefined): string =>
+  typeof n === 'number' ? ` (${Math.round(n * 100) / 100}%)` : '';
 
 function row(label: string, value: string): string {
-  return `  ${pc.dim(label.padEnd(12))} ${value}`;
+  return `  ${pc.dim(label.padEnd(15))} ${value}`;
 }
 
+/** Text output: every field from the status API, in the API's order. */
 export function formatExecution(s: ExecutionStatus, ev: Evaluation): string {
   const icon =
     ev.outcome === 'passed' ? pc.green('✔') : ev.outcome === 'pending' ? pc.cyan('…') : pc.red('✖');
-  const title = sanitize(s.name || 'Execution');
-  const lines = [`${icon} ${pc.bold(title)} — ${sanitize(s.status)}`];
-  lines.push(row('Execution', s.executionId));
-  if (s.environmentName) lines.push(row('Environment', sanitize(s.environmentName)));
-  if (s.dateTime) lines.push(row('Started', sanitize(s.dateTime)));
+  const show = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : sanitize(v));
+  const failed = s.failedCount ?? 0;
 
+  const lines = [
+    `${icon} ${pc.bold(sanitize(s.name || 'Execution'))}`,
+    row('Name', show(s.name)),
+    row('Execution ID', s.executionId),
+    row('Date/time', show(s.dateTime)),
+    row('Environment', show(s.environmentName)),
+    row('Status', show(s.status)),
+  ];
   if (s.totalExecuted != null || s.passedCount != null || s.failedCount != null) {
-    const failed = s.failedCount ?? 0;
-    const passed = s.passedCount ?? 0;
-    const total = s.totalExecuted ?? passed + failed;
-    const pct = round(s.passedPercentage);
     lines.push(
-      row(
-        'Tests',
-        `${total} run · ${pc.green(`${passed} passed`)} · ${failed > 0 ? pc.red(`${failed} failed`) : `${failed} failed`}` +
-          (pct != null ? pc.dim(` (${pct}% pass rate)`) : ''),
-      ),
+      row('Total executed', show(s.totalExecuted)),
+      row('Passed', pc.green(`${show(s.passedCount)}${pct(s.passedPercentage)}`)),
+      row('Failed', (failed > 0 ? pc.red : (x: string) => x)(`${show(s.failedCount)}${pct(s.failedPercentage)}`)),
     );
   }
 

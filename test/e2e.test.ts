@@ -90,7 +90,9 @@ describe('optraflow CLI (e2e)', () => {
     const r = await cli(['run', 'suite', 'suite-1', '--interval', '1s'], ciEnv);
     expect(r.code).toBe(1);
     expect(r.stdout).toContain('15 of 23 tests failed');
-    expect(r.stdout).toContain('34.78% pass rate');
+    expect(r.stdout).toContain('Passed');
+    expect(r.stdout).toContain('8 (34.78%)');
+    expect(r.stdout).toContain('Execution ID');
     expect(seen.every((s) => s.key === KEY && s.ws === WS)).toBe(true);
     expect(r.stderr + r.stdout).not.toContain(KEY);
   });
@@ -103,8 +105,42 @@ describe('optraflow CLI (e2e)', () => {
     const r = await cli(['run', 'chain', 'chain-1', '-o', 'json'], ciEnv);
     expect(r.code).toBe(0);
     const out = JSON.parse(r.stdout);
-    expect(out).toMatchObject({ executionId: 'exec-2', outcome: 'passed', totals: { executed: 3, failed: 0 } });
+    // Same JSON the status API returned.
+    expect(out).toEqual({ executionId: 'exec-2', name: 'Chain', status: 'completed', totalExecuted: 3, passedCount: 3, failedCount: 0 });
     expect(seen[0]!.url).toBe('/v1/request-chains/execute');
+  });
+
+  it('--no-wait -o json prints the execute API response unchanged', async () => {
+    const body = { executionId: 'f32adde8-4d35-496e-984f-158f61af475e', message: 'Test suite execution has been queued.' };
+    handler = (_req, res) => send(res, 200, body);
+    const r = await cli(['run', 'suite', 's1', '--no-wait', '-o', 'json'], ciEnv);
+    expect(r.code).toBe(0);
+    expect(JSON.parse(r.stdout)).toEqual(body);
+  });
+
+  it('status -o json prints the status API response unchanged (suite and chain)', async () => {
+    const body = {
+      name: 'getBooking',
+      executionId: 'f32adde8-4d35-496e-984f-158f61af475e',
+      dateTime: '2026-12-11T12:27:35.876096Z',
+      environmentName: '',
+      status: 'completed',
+      totalExecuted: 5,
+      passedCount: 5,
+      failedCount: 0,
+      passedPercentage: 100,
+      failedPercentage: 0,
+    };
+    handler = (_req, res) => send(res, 200, body);
+    for (const kind of ['suite', 'chain']) {
+      const r = await cli(['status', kind, body.executionId, '-o', 'json'], ciEnv);
+      expect(r.code).toBe(0);
+      expect(JSON.parse(r.stdout)).toEqual(body);
+    }
+    expect(seen.map((s) => s.url)).toEqual([
+      `/v1/cicd/test-suites/${body.executionId}/executionstatus`,
+      `/v1/cicd/request-chains/${body.executionId}/executionstatus`,
+    ]);
   });
 
   it('--no-wait prints only the execution ID on stdout', async () => {
