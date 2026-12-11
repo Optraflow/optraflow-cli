@@ -1,6 +1,6 @@
 {
   "name": "@optraflow/cli",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Run OptraFlow test suites and request chains from your terminal and CI/CD pipelines",
   "license": "MIT",
   "author": "OptraFlow",
